@@ -1,0 +1,33 @@
+{
+  "name": "wealth-management-platform",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "imports": {
+    "#api/*": "./apps/api/src/*",
+    "#overview/*": "./packages/overview-engine/src/*",
+    "#plan/*": "./packages/action-plan-engine/src/*",
+    "#calc/*": "./packages/calculation-engine/src/*",
+    "#config/*": "./config/*",
+    "#domain/*": "./packages/domain/src/*",
+    "#rules/*": "./packages/rules-engine/src/*",
+    "#sim/*": "./packages/simulation-engine/src/*",
+    "#scores/*": "./packages/scoring-engine/src/*",
+    "#shared/*": "./packages/shared-kernel/src/*"
+  },
+  "scripts": {
+    "start": "node apps/api/src/server.js",
+    "start:api": "node apps/api/src/server.js",
+    "dev:api": "node --watch apps/api/src/server.js",
+    "migrate": "node scripts/migrate.mjs",
+    "lint": "node scripts/lint.mjs",
+    "test": "node --test --test-isolation=none --test-concurrency=1",
+    "check": "npm run lint && npm test"
+  },
+  "dependencies": {
+    "pg": "^8.16.3"
+  },
+  "engines": {
+    "node": ">=24.0.0"
+  }
+}

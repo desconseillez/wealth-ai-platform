@@ -1,0 +1,97 @@
+version: 1
+score_models:
+  - key: borrowing_capacity_score
+    version: "2026-04-15"
+    label: "Capacite d'endettement"
+    description: "Mesure la robustesse du dossier d'endettement et la marge d'action sur un futur financement."
+    output_scale:
+      min: 0
+      max: 100
+      bands:
+        - label: fragile
+          max: 39
+        - label: surveiller
+          max: 64
+        - label: solide
+          max: 100
+    factors:
+      - key: debt_ratio
+        weight: 0.35
+        metric: debt_ratio
+        preferred_direction: lower_is_better
+        normalization:
+          good_at_or_below: 0.25
+          bad_at_or_above: 0.40
+        explanation_template: "Le taux d'endettement influence fortement la capacite a obtenir un nouveau financement."
+      - key: income_stability
+        weight: 0.25
+        metric: income_stability_index
+        preferred_direction: higher_is_better
+        normalization:
+          bad_at_or_below: 30
+          good_at_or_above: 80
+        explanation_template: "La regularite et la predictibilite des revenus rassurent les financeurs."
+      - key: residual_savings
+        weight: 0.20
+        metric: monthly_residual_cash
+        preferred_direction: higher_is_better
+        normalization:
+          bad_at_or_below: 100
+          good_at_or_above: 1200
+        explanation_template: "Le reste a vivre mensuel soutient la soutenabilite du dossier."
+      - key: payment_incidents
+        weight: 0.20
+        metric: payment_incident_score
+        preferred_direction: lower_is_better
+        normalization:
+          good_at_or_below: 0
+          bad_at_or_above: 50
+        explanation_template: "Les incidents de paiement ou tensions de tresorerie degradent le dossier."
+
+  - key: investment_readiness_score
+    version: "2026-04-15"
+    label: "Preparation a l'investissement"
+    description: "Mesure la capacite du foyer a investir sans desequilibrer son budget."
+    output_scale:
+      min: 0
+      max: 100
+      bands:
+        - label: premature
+          max: 44
+        - label: progressif
+          max: 69
+        - label: pret
+          max: 100
+    factors:
+      - key: emergency_fund
+        weight: 0.30
+        metric: emergency_fund_months
+        preferred_direction: higher_is_better
+        normalization:
+          bad_at_or_below: 1
+          good_at_or_above: 6
+        explanation_template: "Une epargne de securite limite le risque de desinvestissement contraint."
+      - key: surplus_capacity
+        weight: 0.30
+        metric: investable_monthly_surplus
+        preferred_direction: higher_is_better
+        normalization:
+          bad_at_or_below: 50
+          good_at_or_above: 1000
+        explanation_template: "Un surplus regulier permet d'investir sans fragiliser les charges courantes."
+      - key: objective_clarity
+        weight: 0.20
+        metric: objective_clarity_score
+        preferred_direction: higher_is_better
+        normalization:
+          bad_at_or_below: 20
+          good_at_or_above: 80
+        explanation_template: "Des objectifs clairs facilitent le choix entre enveloppes et allocations."
+      - key: risk_alignment
+        weight: 0.20
+        metric: risk_profile_alignment_score
+        preferred_direction: higher_is_better
+        normalization:
+          bad_at_or_below: 30
+          good_at_or_above: 85
+        explanation_template: "L'allocation envisagee doit rester coherente avec la tolerance au risque."

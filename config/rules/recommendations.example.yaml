@@ -1,0 +1,82 @@
+version: 1
+rules:
+  - key: improve_borrowing_capacity
+    version: "2026-04-15"
+    title: "Ameliorer la capacite d'endettement"
+    category: debt
+    priority: high
+    trigger:
+      all:
+        - metric: debt_ratio
+          operator: gte
+          value: 0.33
+        - metric: monthly_residual_cash
+          operator: lte
+          value: 500
+    rationale_template: "Le taux d'endettement et le reste a vivre reduisent la capacite a supporter une nouvelle mensualite."
+    evidence:
+      metrics:
+        - debt_ratio
+        - monthly_residual_cash
+        - fixed_charges_share
+      profile_fields:
+        - incomes.monthly_net
+        - expenses.monthly_fixed
+        - debts.current_loans
+    recommended_actions:
+      - label: "Reduire ou refinancer les charges recurentes les plus compressibles"
+        expected_effect: "Ameliore le reste a vivre et le ratio d'endettement"
+      - label: "Reporter un nouveau projet de dette tant que le ratio n'est pas revenu dans la zone cible"
+        expected_effect: "Limite le risque de refus ou de tension budgetaire"
+
+  - key: compare_prepayment_vs_investment
+    version: "2026-04-15"
+    title: "Comparer remboursement anticipe et investissement"
+    category: arbitration
+    priority: medium
+    trigger:
+      all:
+        - metric: loan_effective_rate
+          operator: is_not_null
+        - metric: investable_monthly_surplus
+          operator: gte
+          value: 150
+    requires_simulation:
+      scenario_keys:
+        - loan_prepayment
+        - invest_surplus
+    rationale_template: "Le bon arbitrage depend du cout du credit, de la fiscalite, de l'horizon et du rendement espere apres risque."
+    recommended_actions:
+      - label: "Simuler un remboursement anticipe partiel"
+        expected_effect: "Mesure l'economie d'interets et l'effet sur la tresorerie"
+      - label: "Simuler un investissement progressif de meme effort mensuel"
+        expected_effect: "Compare la creation de valeur nette au desendettement"
+
+  - key: pea_vs_life_insurance
+    version: "2026-04-15"
+    title: "Arbitrage PEA versus assurance-vie"
+    category: investment
+    priority: medium
+    trigger:
+      all:
+        - metric: investment_readiness_score
+          operator: gte
+          value: 50
+        - profile: objectives.investment_horizon_years
+          operator: gte
+          value: 5
+    rationale_template: "Le choix depend du cadre fiscal, de la liquidite souhaitee, du profil de risque et des objectifs de transmission."
+    evidence:
+      metrics:
+        - investment_readiness_score
+        - liquidity_buffer_ratio
+        - risk_profile_alignment_score
+      profile_fields:
+        - objectives.investment_horizon_years
+        - objectives.transmission_priority
+        - risk_profile
+    recommended_actions:
+      - label: "Comparer l'usage du PEA pour la poche actions long terme"
+        expected_effect: "Recherche une efficience fiscale sur un horizon long"
+      - label: "Comparer l'assurance-vie pour la souplesse de supports et la transmission"
+        expected_effect: "Evalue l'interet patrimonial au-dela du seul rendement"

@@ -1,0 +1,62 @@
+knowledge_base:
+  version: "2026-04-15"
+  retrieval_policy:
+    max_documents: 8
+    min_authority_level: primary
+    freshness_warning_days: 90
+    citation_required: true
+  domains:
+    - debt
+    - taxation
+    - real_estate
+    - financial_investment
+    - retirement
+    - legal_structuring
+  documents:
+    - key: debt.capacity.formula
+      version: "2026.04"
+      title: "Doctrine interne - lecture de la capacite d'endettement"
+      domain: debt
+      authority_level: primary
+      source_type: internal_methodology
+      source_uri: "kb/debt/capacity-formula.md"
+      effective_from: "2026-04-01"
+      tags: ["credit", "endettement", "reste-a-vivre"]
+      chunking:
+        strategy: headings
+        target_tokens: 500
+      indexing:
+        embeddings_enabled: true
+        semantic_version: "v1"
+
+    - key: taxation.pea.core_rules
+      version: "2026.04"
+      title: "Regles de reference PEA"
+      domain: financial_investment
+      authority_level: primary
+      source_type: legal_summary
+      source_uri: "kb/taxation/pea-core-rules.md"
+      effective_from: "2026-04-01"
+      tags: ["pea", "fiscalite", "actions"]
+      chunking:
+        strategy: headings
+        target_tokens: 400
+      indexing:
+        embeddings_enabled: true
+        semantic_version: "v1"
+
+    - key: rental.lmnp_vs_bare
+      version: "2026.04"
+      title: "Comparatif LMNP versus location nue"
+      domain: real_estate
+      authority_level: primary
+      source_type: internal_methodology
+      source_uri: "kb/real-estate/lmnp-vs-bare.md"
+      effective_from: "2026-04-01"
+      tags: ["immobilier", "lmnp", "location_nue"]
+      chunking:
+        strategy: headings
+        target_tokens: 450
+      indexing:
+        embeddings_enabled: true
+        semantic_version: "v1"

@@ -1,0 +1,251 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Bilan et simulations patrimoniales</title>
+    <link rel="stylesheet" href="/app/styles.css" />
+    <script type="module" src="/app/main.js"></script>
+  </head>
+  <body>
+    <div class="page-shell">
+      <header class="hero hero-grid">
+        <div>
+          <p class="eyebrow">Wealth Management Platform</p>
+          <h1>Bilan et simulations patrimoniales v1</h1>
+          <p class="hero-copy">
+            Une lecture patrimoniale claire, un score global lisible, une projection simple et un
+            plan d'action priorise a partir du bilan courant.
+          </p>
+          <div class="hero-pillars">
+            <span class="hero-pill">Score global</span>
+            <span class="hero-pill">Positionnement clair</span>
+            <span class="hero-pill">Projection simple</span>
+            <span class="hero-pill">Plan d'action</span>
+          </div>
+        </div>
+
+        <aside class="hero-card">
+          <p class="section-kicker">Lecture Immediate</p>
+          <h2>Ce que l'utilisateur comprend tout de suite</h2>
+          <ul class="hero-list">
+            <li>ou il se situe aujourd'hui</li>
+            <li>ou il pourrait aller s'il agit</li>
+            <li>quelle action lancer en premier</li>
+          </ul>
+        </aside>
+      </header>
+
+      <main class="workspace">
+        <section id="home-screen" class="panel home-screen">
+          <div class="home-grid">
+            <div class="home-copy">
+              <p class="section-kicker">Promesse Produit</p>
+              <h2>Comprendre votre situation patrimoniale en moins d'une minute</h2>
+              <p class="detail-headline">
+                La plateforme transforme un bilan patrimonial en une lecture claire : ou vous en
+                etes, ce qui compte vraiment, et quelle action lancer en premier.
+              </p>
+              <div class="home-cta-row">
+                <button id="home-start-button" type="button" class="button button-primary">
+                  Ouvrir le bilan
+                </button>
+                <p id="home-start-support" class="helper-text">
+                  Si une demonstration est disponible, elle s'ouvre directement. Sinon, chargez un
+                  foyer existant.
+                </p>
+              </div>
+            </div>
+
+            <aside class="home-proof">
+              <p class="section-kicker">En 1 Minute</p>
+              <ul class="hero-list">
+                <li>un score global lisible</li>
+                <li>un positionnement patrimonial compréhensible</li>
+                <li>une projection simple si rien ne change</li>
+                <li>un plan d'action priorise</li>
+              </ul>
+            </aside>
+          </div>
+
+          <div class="home-value-grid">
+            <article class="home-value-card">
+              <p class="quick-card-eyebrow">1. Situer</p>
+              <h3>Score et positionnement</h3>
+              <p class="helper-text">
+                Voir immediatement si la situation est a stabiliser, a consolider ou deja
+                exploitable.
+              </p>
+            </article>
+
+            <article class="home-value-card">
+              <p class="quick-card-eyebrow">2. Projeter</p>
+              <h3>Projection et comparaison</h3>
+              <p class="helper-text">
+                Comprendre ce que peut donner la trajectoire actuelle, puis ce que l'action peut
+                changer.
+              </p>
+            </article>
+
+            <article class="home-value-card">
+              <p class="quick-card-eyebrow">3. Agir</p>
+              <h3>Priorite et plan d'action</h3>
+              <p class="helper-text">
+                Identifier le premier levier utile sans se perdre dans une analyse complexe.
+              </p>
+            </article>
+          </div>
+        </section>
+
+        <section class="panel workspace-bar">
+          <div>
+            <p class="section-kicker">Acces Rapide</p>
+            <h2>Entrer directement dans le bilan</h2>
+            <p class="helper-text">
+              Entrez un identifiant de foyer pour afficher instantanement le score global, la
+              projection et le plan d'action.
+            </p>
+          </div>
+
+          <form id="workspace-form" class="workspace-form">
+            <label class="field">
+              <span>Identifiant du foyer</span>
+              <input
+                id="household-id-input"
+                name="householdId"
+                type="text"
+                required
+                placeholder="Mode avance : identifiant interne"
+              />
+            </label>
+            <button type="submit" class="button button-primary">Charger</button>
+          </form>
+
+          <p id="workspace-status" class="status-line">
+            La demonstration publique peut etre ouverte sans manipulation technique.
+          </p>
+        </section>
+
+        <section id="dashboard-grid" class="dashboard-grid">
+          <div class="primary-stack">
+            <section class="panel spotlight-panel">
+              <div class="section-intro">
+                <p class="section-kicker">Vue Rapide</p>
+                <h2>Comprendre la situation en moins de 30 secondes</h2>
+                <p class="helper-text">
+                  Le point d'entree principal de la plateforme : score global, positionnement,
+                  projection et priorite immediate.
+                </p>
+              </div>
+
+              <div id="context-summary" class="executive-summary">
+                <div class="empty-state">
+                  Chargez un foyer pour afficher ici la synthese immediate de la situation.
+                </div>
+              </div>
+            </section>
+
+            <section class="panel">
+              <div id="global-overview" class="global-overview">
+                <div class="empty-state">
+                  Le score global, le positionnement et la projection apparaitront ici une fois le
+                  foyer charge.
+                </div>
+              </div>
+            </section>
+
+            <section class="panel">
+              <div id="action-plan" class="action-plan">
+                <div class="empty-state">
+                  Le plan d'action recommande apparaitra ici des qu'un bilan courant sera
+                  disponible.
+                </div>
+              </div>
+            </section>
+
+            <section class="panel">
+              <div id="bilan-interpretation" class="bilan-interpretation">
+                <div class="empty-state">
+                  La lecture detaillee du bilan s'affichera ici apres chargement du foyer.
+                </div>
+              </div>
+            </section>
+
+            <section class="panel detail-panel">
+              <div class="panel-heading">
+                <div>
+                  <p class="section-kicker">Simulation</p>
+                  <h2>Comparer une simulation</h2>
+                </div>
+              </div>
+
+              <div id="simulation-detail" class="detail-content">
+                <div class="empty-state">
+                  Chargez un foyer, relisez la synthese globale puis ouvrez une simulation pour
+                  afficher le comparatif detaille.
+                </div>
+              </div>
+            </section>
+          </div>
+
+          <aside class="sidebar-stack">
+            <section class="panel">
+              <div class="panel-heading">
+                <div>
+                  <p class="section-kicker">Simulation</p>
+                  <h2>Tester un scenario</h2>
+                </div>
+              </div>
+
+              <form id="simulation-form" class="simulation-form">
+                <div class="form-grid">
+                  <label class="field">
+                    <span>Scenario</span>
+                    <select id="scenario-key-input" name="scenarioKey" required></select>
+                  </label>
+
+                  <label class="field">
+                    <span>Libelle libre</span>
+                    <input
+                      id="simulation-label-input"
+                      name="label"
+                      type="text"
+                      placeholder="Optionnel"
+                    />
+                  </label>
+                </div>
+
+                <p id="scenario-description" class="helper-text"></p>
+                <div id="scenario-fields" class="form-grid"></div>
+
+                <div class="assumption-box">
+                  <p class="assumption-title">Hypotheses visibles</p>
+                  <ul id="creation-hypotheses" class="assumption-list"></ul>
+                </div>
+
+                <div class="form-actions">
+                  <button id="create-simulation-button" type="submit" class="button button-primary">
+                    Lancer la simulation
+                  </button>
+                </div>
+              </form>
+
+              <p id="form-feedback" class="feedback-line"></p>
+            </section>
+
+            <section class="panel">
+              <div class="panel-heading">
+                <div>
+                  <p class="section-kicker">Historique</p>
+                  <h2>Simulations sauvegardees</h2>
+                </div>
+              </div>
+
+              <div id="simulation-list" class="list-stack"></div>
+            </section>
+          </aside>
+        </section>
+      </main>
+    </div>
+  </body>
+</html>
