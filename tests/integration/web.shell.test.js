@@ -17,8 +17,8 @@ test("web shell is served from the application root", async (context) => {
 
   assert.equal(response.status, 200);
   assert.match(response.headers.get("content-type"), /text\/html/);
-  assert.match(body, /Bilan et simulations patrimoniales v1/);
-  assert.match(body, /Ouvrir le bilan/);
+  assert.match(body, /Remplissez votre profil, puis lancez votre bilan/);
+  assert.match(body, /Generer mon bilan/);
 });
 
 test("web assets are served for the simulations UI", async (context) => {

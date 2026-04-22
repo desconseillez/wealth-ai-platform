@@ -14,6 +14,373 @@ import {
 
 const apiClient = createApiClient();
 const reverseMetricKeys = new Set(["debt_ratio"]);
+const ONBOARDING_STORAGE_KEY = "wealth-onboarding-draft-v1";
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+const wizardSteps = [
+  {
+    key: "personal",
+    title: "Situation personnelle",
+    description:
+      "Nous commencons par votre cadre de vie. Cela permet d'interpreter correctement votre budget, votre niveau de securite et vos objectifs.",
+    helperTitle: "Le cadre general de votre foyer",
+    helperWhy:
+      "Ces informations servent a contextualiser le bilan : taille du foyer, logement, situation familiale et base de reference du profil.",
+    fields: [
+      createWizardField("ownerEmail", {
+        path: "ownerEmail",
+        label: "Email de contact",
+        kind: "email",
+        required: true,
+        placeholder: "vous@example.com",
+        help: {
+          meaning: "L'email rattache le bilan a votre foyer et permet d'identifier le profil cree.",
+          why: "Il est utilise pour creer le foyer et garder une trace claire du profil saisi.",
+          example: "Exemple : claire.martin@example.com",
+        },
+      }),
+      createWizardField("householdLabel", {
+        path: "householdLabel",
+        label: "Nom du foyer",
+        kind: "text",
+        placeholder: "Foyer Martin",
+        help: {
+          meaning: "C'est le libelle visible sur votre bilan.",
+          why: "Cela rend vos bilans plus lisibles si vous en creez plusieurs.",
+          example: "Exemple : Foyer Martin ou Profil personnel",
+        },
+      }),
+      createWizardField("household.maritalStatus", {
+        path: "household.maritalStatus",
+        label: "Situation familiale",
+        kind: "select",
+        options: [
+          { value: "single", label: "Celibataire" },
+          { value: "married", label: "Marie" },
+          { value: "civil_union", label: "Pacs" },
+          { value: "divorced", label: "Divorce" },
+          { value: "widowed", label: "Veuf ou veuve" },
+        ],
+        help: {
+          meaning: "Votre situation familiale actuelle.",
+          why: "Elle influence la lecture des charges, des objectifs et du niveau de protection du foyer.",
+          example: "Exemple : Pacs avec un enfant a charge",
+        },
+      }),
+      createWizardField("household.adultsCount", {
+        path: "household.adultsCount",
+        label: "Nombre d'adultes dans le foyer",
+        kind: "number",
+        min: 1,
+        step: 1,
+        help: {
+          meaning: "Le nombre de personnes adultes vivant sur le meme budget principal.",
+          why: "Cela sert notamment a lire le reste a vivre et la structure globale du foyer.",
+          example: "Exemple : 2 pour un couple",
+        },
+      }),
+      createWizardField("household.dependentsCount", {
+        path: "household.dependentsCount",
+        label: "Nombre d'enfants ou personnes a charge",
+        kind: "number",
+        min: 0,
+        step: 1,
+        help: {
+          meaning: "Le nombre de personnes financiere­ment a votre charge.",
+          why: "Cela aide a contextualiser le budget, les objectifs d'epargne et le niveau de confort du foyer.",
+          example: "Exemple : 2 enfants a charge",
+        },
+      }),
+      createWizardField("household.housingStatus", {
+        path: "household.housingStatus",
+        label: "Statut de logement",
+        kind: "select",
+        options: [
+          { value: "tenant", label: "Locataire" },
+          { value: "owner", label: "Proprietaire" },
+          { value: "free_lodging", label: "Heberge gratuitement" },
+        ],
+        help: {
+          meaning: "Votre situation de logement actuelle.",
+          why: "Elle aide a comprendre vos charges fixes et votre structure patrimoniale.",
+          example: "Exemple : Proprietaire avec credit en cours",
+        },
+      }),
+      createWizardField("household.taxResidency", {
+        path: "household.taxResidency",
+        label: "Pays de residence fiscale",
+        kind: "text",
+        placeholder: "FR",
+        help: {
+          meaning: "Le pays dans lequel vous etes fiscalement resident.",
+          why: "Le moteur MVP est pense pour la France, mais cette information pose le cadre du profil.",
+          example: "Exemple : FR",
+        },
+      }),
+    ],
+  },
+  {
+    key: "professional",
+    title: "Situation professionnelle",
+    description:
+      "Nous qualifions ici la source principale de vos revenus et leur niveau de stabilite.",
+    helperTitle: "La solidite de vos revenus",
+    helperWhy:
+      "Cette etape aide a distinguer un budget robuste d'une situation plus variable ou transitoire.",
+    fields: [
+      createWizardField("employment.primaryStatus", {
+        path: "employment.primaryStatus",
+        label: "Statut professionnel principal",
+        kind: "select",
+        options: [
+          { value: "employee", label: "Salarie" },
+          { value: "self_employed", label: "Independant" },
+          { value: "retired", label: "Retraite" },
+          { value: "mixed", label: "Mixte" },
+          { value: "other", label: "Autre" },
+        ],
+        help: {
+          meaning: "La categorie qui decrit le mieux votre activite principale.",
+          why: "Cela influence la lecture de la stabilite des revenus et la prudence des recommandations.",
+          example: "Exemple : Salarie avec revenus reguliers",
+        },
+      }),
+      createWizardField("employment.incomeStability", {
+        path: "employment.incomeStability",
+        label: "Stabilite de vos revenus",
+        kind: "select",
+        options: [
+          { value: "stable", label: "Stable" },
+          { value: "variable", label: "Variable" },
+          { value: "transitional", label: "En transition" },
+        ],
+        help: {
+          meaning: "Votre niveau de regularite de revenus sur les prochains mois.",
+          why: "Une stabilite plus faible appelle souvent plus de prudence sur l'epargne de securite et l'endettement.",
+          example: "Exemple : Stable pour un CDI, Variable pour une activite a commissions",
+        },
+      }),
+    ],
+  },
+  {
+    key: "income",
+    title: "Revenus mensuels",
+    description:
+      "Renseignez ici vos revenus nets mensuels habituels. Si un poste ne vous concerne pas, laissez 0.",
+    helperTitle: "Vos entrees d'argent habituelles",
+    helperWhy:
+      "Le moteur calcule la marge de manoeuvre et la capacite d'epargne a partir de vos revenus mensuels nets.",
+    fields: [
+      createMoneyField("incomes.salaryNetMonthly", "Salaire net mensuel", {
+        example: "Exemple : 3 200 EUR nets par mois",
+      }),
+      createMoneyField("incomes.selfEmployedNetMonthly", "Revenus independants nets", {
+        example: "Exemple : 1 500 EUR moyens par mois",
+      }),
+      createMoneyField("incomes.rentalNetMonthly", "Revenus locatifs nets", {
+        example: "Exemple : 450 EUR apres charges courantes",
+      }),
+      createMoneyField("incomes.pensionNetMonthly", "Pension ou retraite nette", {
+        example: "Exemple : 1 800 EUR par mois",
+      }),
+      createMoneyField("incomes.benefitsNetMonthly", "Prestations ou aides mensuelles", {
+        example: "Exemple : 250 EUR d'aides familiales",
+      }),
+      createMoneyField("incomes.otherNetMonthly", "Autres revenus mensuels", {
+        example: "Exemple : 120 EUR de revenus annexes",
+      }),
+    ],
+  },
+  {
+    key: "expenses",
+    title: "Charges mensuelles",
+    description:
+      "Nous reconstituons ici vos sorties d'argent recurrentes pour mesurer votre budget reel et votre reste a vivre.",
+    helperTitle: "Vos charges fixes et de vie courante",
+    helperWhy:
+      "Cette etape sert a calculer votre budget disponible, votre capacite d'epargne et les tensions eventuelles.",
+    fields: [
+      createMoneyField("expenses.housingMonthly", "Logement mensuel", {
+        example: "Exemple : 1 250 EUR de loyer ou de mensualite principale",
+      }),
+      createMoneyField("expenses.livingMonthly", "Vie courante", {
+        example: "Exemple : 900 EUR de courses et depenses du quotidien",
+      }),
+      createMoneyField("expenses.insuranceMonthly", "Assurances", {
+        example: "Exemple : 130 EUR habitation, auto, sante",
+      }),
+      createMoneyField("expenses.transportMonthly", "Transport", {
+        example: "Exemple : 180 EUR carburant, train ou parking",
+      }),
+      createMoneyField("expenses.educationMonthly", "Education / garde", {
+        example: "Exemple : 150 EUR cantine ou creche",
+      }),
+      createMoneyField("expenses.taxesMonthly", "Impots et taxes", {
+        example: "Exemple : 250 EUR mensualises",
+      }),
+      createMoneyField("expenses.leisureMonthly", "Loisirs", {
+        example: "Exemple : 180 EUR restaurants, sorties, activites",
+      }),
+      createMoneyField("expenses.subscriptionsMonthly", "Abonnements", {
+        example: "Exemple : 35 EUR streaming, telephonie, logiciels",
+      }),
+      createMoneyField("expenses.otherMonthly", "Autres charges", {
+        example: "Exemple : 90 EUR de depenses recurrentes diverses",
+      }),
+    ],
+  },
+  {
+    key: "assets",
+    title: "Patrimoine et actifs",
+    description:
+      "Indiquez une estimation simple de ce que vous possedez aujourd'hui. Il s'agit de valeurs actuelles, pas de prix d'achat.",
+    helperTitle: "Ce que vous avez deja construit",
+    helperWhy:
+      "Ces montants servent a mesurer votre patrimoine net, votre reserve de securite et votre diversification actuelle.",
+    fields: [
+      createMoneyField("assets.checkingBuffer", "Tresorerie sur compte courant", {
+        example: "Exemple : 2 500 EUR disponibles immediatement",
+      }),
+      createMoneyField("assets.cashSavings", "Epargne de precaution", {
+        example: "Exemple : 12 000 EUR sur livrets ou cash reserve",
+      }),
+      createMoneyField("assets.financialInvestments", "Placements financiers", {
+        example: "Exemple : 25 000 EUR sur PEA, assurance-vie ou compte-titres",
+      }),
+      createMoneyField("assets.retirement", "Epargne retraite", {
+        example: "Exemple : 8 000 EUR sur PER ou contrat retraite",
+      }),
+      createMoneyField("assets.realEstate", "Valeur nette immobiliere estimee", {
+        example: "Exemple : 220 000 EUR de valeur de bien",
+      }),
+      createMoneyField("assets.crypto", "Crypto-actifs", {
+        example: "Exemple : 1 500 EUR de crypto",
+      }),
+      createMoneyField("assets.businessEquity", "Valeur de participation ou entreprise", {
+        example: "Exemple : 30 000 EUR de valeur estimee",
+      }),
+      createMoneyField("assets.otherAssets", "Autres actifs", {
+        example: "Exemple : 5 000 EUR de valeur diverse",
+      }),
+    ],
+  },
+  {
+    key: "debts",
+    title: "Dettes et credits",
+    description:
+      "Nous regardons ici vos dettes en cours et leurs mensualites pour mesurer la pression financiere actuelle.",
+    helperTitle: "Ce que vous devez encore rembourser",
+    helperWhy:
+      "Le niveau de dette et les mensualites influencent directement l'endettement, le budget mensuel et les marges de manoeuvre.",
+    fields: [
+      createMoneyField("liabilities.mortgageBalance", "Capital restant du credit immobilier", {
+        example: "Exemple : 128 000 EUR restants",
+      }),
+      createMoneyField("liabilities.mortgagePaymentMonthly", "Mensualite credit immobilier", {
+        example: "Exemple : 890 EUR par mois",
+      }),
+      createMoneyField("liabilities.consumerDebtBalance", "Capital restant des credits conso", {
+        example: "Exemple : 7 000 EUR restants",
+      }),
+      createMoneyField("liabilities.consumerDebtPaymentMonthly", "Mensualites credits conso", {
+        example: "Exemple : 180 EUR par mois",
+      }),
+      createMoneyField("liabilities.otherDebtBalance", "Autres dettes", {
+        example: "Exemple : 3 000 EUR avances ou dettes diverses",
+      }),
+      createMoneyField("liabilities.otherDebtPaymentMonthly", "Mensualites autres dettes", {
+        example: "Exemple : 90 EUR par mois",
+      }),
+    ],
+  },
+  {
+    key: "objectives",
+    title: "Objectifs patrimoniaux",
+    description:
+      "Cette derniere etape aide le moteur a prioriser les recommandations selon votre horizon et vos attentes.",
+    helperTitle: "Ce que vous voulez optimiser",
+    helperWhy:
+      "Le bilan est plus utile si l'on sait ce que vous cherchez d'abord : securite, epargne, investissement ou revenus futurs.",
+    fields: [
+      createWizardField("objectives.emergencyFundTargetMonths", {
+        path: "objectives.emergencyFundTargetMonths",
+        label: "Nombre de mois de reserve vise",
+        kind: "select",
+        options: [
+          { value: 3, label: "3 mois" },
+          { value: 6, label: "6 mois" },
+          { value: 9, label: "9 mois" },
+          { value: 12, label: "12 mois" },
+        ],
+        help: {
+          meaning: "Le niveau d'epargne de securite que vous souhaitez constituer.",
+          why: "Cela sert de reference pour juger si votre reserve actuelle est suffisante ou non.",
+          example: "Exemple : 6 mois pour un foyer recherchant une base prudente",
+        },
+      }),
+      createMoneyField("objectives.targetMonthlySavings", "Objectif d'epargne mensuelle", {
+        example: "Exemple : 800 EUR a mettre de cote chaque mois",
+      }),
+      createWizardField("objectives.investmentHorizonYears", {
+        path: "objectives.investmentHorizonYears",
+        label: "Horizon d'investissement",
+        kind: "number",
+        min: 0,
+        step: 1,
+        help: {
+          meaning: "Le nombre d'annees pendant lesquelles vous pouvez laisser travailler votre epargne.",
+          why: "Un horizon plus long permet en general une lecture plus orientee investissement.",
+          example: "Exemple : 10 ans pour un projet long terme",
+        },
+      }),
+      createWizardField("riskProfile.level", {
+        path: "riskProfile.level",
+        label: "Sensibilite au risque",
+        kind: "select",
+        options: [
+          { value: "prudent", label: "Prudent" },
+          { value: "balanced", label: "Equilibre" },
+          { value: "dynamic", label: "Dynamique" },
+        ],
+        help: {
+          meaning: "Le niveau de variation que vous etes pret a accepter sur vos placements.",
+          why: "Cela nuance les recommandations d'investissement et de diversification.",
+          example: "Exemple : Equilibre pour rechercher de la croissance avec un risque raisonnable",
+        },
+      }),
+      createWizardField("objectives.priorities", {
+        path: "objectives.priorities",
+        label: "Vos priorites du moment",
+        kind: "checkbox-group",
+        required: true,
+        options: [
+          { value: "emergency_fund", label: "Constituer une reserve de securite" },
+          { value: "debt_reduction", label: "Reduire les dettes" },
+          { value: "long_term_investing", label: "Investir a long terme" },
+          { value: "passive_income", label: "Developper des revenus passifs" },
+          { value: "retirement_income", label: "Preparer la retraite" },
+          { value: "tax_optimization", label: "Optimiser la fiscalite" },
+        ],
+        help: {
+          meaning: "Les sujets que vous voulez traiter en priorite dans votre bilan.",
+          why: "Le moteur s'en sert pour ordonner les recommandations et les actions prioritaires.",
+          example: "Exemple : reserve de securite puis investissement long terme",
+        },
+      }),
+    ],
+  },
+  {
+    key: "review",
+    title: "Recapitulatif final",
+    description:
+      "Relisez les informations essentielles avant de generer automatiquement votre bilan.",
+    helperTitle: "Derniere verification",
+    helperWhy:
+      "Une fois confirme, le foyer est cree, le profil est enregistre et le bilan est genere automatiquement.",
+    fields: [],
+    isSummary: true,
+  },
+];
 
 const state = {
   demoWorkspace: null,
@@ -23,6 +390,11 @@ const state = {
   actionPlan: null,
   simulations: [],
   selectedSimulation: null,
+  onboardingDraft: createDefaultOnboardingDraft(),
+  wizardStepIndex: 0,
+  focusedWizardField: null,
+  isGeneratingWizard: false,
+  draftWasRestored: false,
 };
 
 const elements = {
@@ -34,9 +406,8 @@ const elements = {
   createSimulationButton: document.querySelector("#create-simulation-button"),
   creationHypotheses: document.querySelector("#creation-hypotheses"),
   formFeedback: document.querySelector("#form-feedback"),
-  householdIdInput: document.querySelector("#household-id-input"),
+  homeDemoButton: document.querySelector("#home-demo-button"),
   homeScreen: document.querySelector("#home-screen"),
-  homeStartButton: document.querySelector("#home-start-button"),
   homeStartSupport: document.querySelector("#home-start-support"),
   scenarioDescription: document.querySelector("#scenario-description"),
   scenarioFields: document.querySelector("#scenario-fields"),
@@ -44,23 +415,35 @@ const elements = {
   simulationDetail: document.querySelector("#simulation-detail"),
   simulationForm: document.querySelector("#simulation-form"),
   simulationList: document.querySelector("#simulation-list"),
-  workspaceForm: document.querySelector("#workspace-form"),
+  wizardFeedback: document.querySelector("#wizard-feedback"),
+  wizardForm: document.querySelector("#wizard-form"),
+  wizardGenerateButton: document.querySelector("#wizard-generate-button"),
+  wizardHelp: document.querySelector("#wizard-help"),
+  wizardNextButton: document.querySelector("#wizard-next-button"),
+  wizardPrevButton: document.querySelector("#wizard-prev-button"),
+  wizardProgress: document.querySelector("#wizard-progress"),
+  wizardSaveStatus: document.querySelector("#wizard-save-status"),
+  wizardStepDescription: document.querySelector("#wizard-step-description"),
+  wizardStepKicker: document.querySelector("#wizard-step-kicker"),
+  wizardStepTitle: document.querySelector("#wizard-step-title"),
+  wizardSummary: document.querySelector("#wizard-summary"),
   workspaceStatus: document.querySelector("#workspace-status"),
 };
 
 void bootstrap();
 
 async function bootstrap() {
+  hydrateOnboardingDraft();
   renderScenarioChoices();
   bindEvents();
   syncPresentationMode();
+  renderWizard();
   await hydrateDemoWorkspace();
 
   const url = new URL(window.location.href);
   const householdId = url.searchParams.get("householdId");
 
   if (householdId) {
-    elements.householdIdInput.value = householdId;
     await loadWorkspace(householdId, {
       selectedSimulationId: url.searchParams.get("simulationId"),
     });
@@ -71,26 +454,75 @@ async function bootstrap() {
 }
 
 function bindEvents() {
-  elements.homeStartButton?.addEventListener("click", async () => {
-    if (state.demoWorkspace?.available && state.demoWorkspace.household?.id) {
-      elements.householdIdInput.value = state.demoWorkspace.household.id;
-      await loadWorkspace(state.demoWorkspace.household.id);
+  elements.homeDemoButton?.addEventListener("click", async () => {
+    if (!state.demoWorkspace?.available || !state.demoWorkspace.household?.id) {
+      setWorkspaceStatus("La demonstration n'est pas disponible pour le moment.");
       return;
     }
 
-    elements.householdIdInput.focus();
-    elements.householdIdInput.scrollIntoView({ behavior: "smooth", block: "center" });
+    const previousLabel = elements.homeDemoButton.textContent;
+
+    try {
+      elements.homeDemoButton.disabled = true;
+      elements.homeDemoButton.textContent = "Ouverture...";
+      setWorkspaceStatus("Ouverture de la demonstration...");
+      await loadWorkspace(state.demoWorkspace.household.id);
+    } finally {
+      elements.homeDemoButton.disabled = false;
+      elements.homeDemoButton.textContent = previousLabel;
+    }
   });
 
-  elements.workspaceForm.addEventListener("submit", async (event) => {
-    event.preventDefault();
-    const householdId = elements.householdIdInput.value.trim();
-
-    if (!householdId) {
+  elements.wizardPrevButton?.addEventListener("click", () => {
+    if (state.wizardStepIndex === 0) {
       return;
     }
 
-    await loadWorkspace(householdId);
+    state.wizardStepIndex -= 1;
+    state.focusedWizardField = null;
+    setWizardFeedback("", "neutral");
+    renderWizard();
+  });
+
+  elements.wizardNextButton?.addEventListener("click", () => {
+    const errors = validateWizardStep(wizardSteps[state.wizardStepIndex]);
+
+    if (errors.length > 0) {
+      setWizardFeedback(errors[0], "error");
+      return;
+    }
+
+    state.wizardStepIndex += 1;
+    state.focusedWizardField = null;
+    setWizardFeedback("", "neutral");
+    renderWizard();
+  });
+
+  elements.wizardGenerateButton?.addEventListener("click", async () => {
+    const errors = validateAllWizardSteps();
+
+    if (errors.length > 0) {
+      state.wizardStepIndex = errors[0].stepIndex;
+      state.focusedWizardField = errors[0].fieldKey ?? null;
+      setWizardFeedback(errors[0].message, "error");
+      renderWizard();
+      return;
+    }
+
+    await submitWizard();
+  });
+
+  elements.wizardForm?.addEventListener("input", handleWizardFieldInput);
+  elements.wizardForm?.addEventListener("change", handleWizardFieldInput);
+  elements.wizardForm?.addEventListener("focusin", (event) => {
+    const target = event.target.closest("[data-field-key]");
+
+    if (!target) {
+      return;
+    }
+
+    state.focusedWizardField = target.dataset.fieldKey;
+    renderWizardHelp();
   });
 
   elements.scenarioKeyInput.addEventListener("change", () => {
@@ -101,7 +533,7 @@ function bindEvents() {
     event.preventDefault();
 
     if (!state.householdId) {
-      setFeedback("Chargez d'abord un foyer pour creer une simulation.", "error");
+      setFeedback("Generez d'abord un bilan ou ouvrez la demo avant de creer une simulation.", "error");
       return;
     }
 
@@ -148,19 +580,471 @@ async function hydrateDemoWorkspace() {
 
 function syncDemoEntry() {
   if (state.demoWorkspace?.available) {
-    elements.homeStartButton.textContent = state.demoWorkspace.action?.title ?? "Ouvrir la demo";
     elements.homeStartSupport.textContent =
       state.demoWorkspace.action?.description ??
-      "Un foyer de demonstration precharge est disponible sans aucun appel API manuel.";
+      "Un foyer de demonstration complet peut etre ouvert directement.";
     setWorkspaceStatus(
-      `${state.demoWorkspace.household.label} est pret. Cliquez sur "${elements.homeStartButton.textContent}" pour ouvrir directement le bilan.`,
+      `${state.demoWorkspace.household.label} est pret. Vous pouvez aussi ouvrir la demo pour voir un exemple complet.`,
     );
+    elements.homeDemoButton.disabled = false;
     return;
   }
 
-  elements.homeStartButton.textContent = "Ouvrir le bilan";
   elements.homeStartSupport.textContent =
-    "Si une demonstration est disponible, elle s'ouvre directement. Sinon, chargez un foyer existant.";
+    "Le mode demo n'est pas disponible. Le parcours guide reste le flux principal.";
+  elements.homeDemoButton.disabled = true;
+}
+
+function hydrateOnboardingDraft() {
+  try {
+    const rawDraft = window.localStorage.getItem(ONBOARDING_STORAGE_KEY);
+
+    if (!rawDraft) {
+      return;
+    }
+
+    const parsedDraft = JSON.parse(rawDraft);
+
+    if (!parsedDraft || typeof parsedDraft !== "object") {
+      return;
+    }
+
+    state.onboardingDraft = mergeDraftWithDefaults(parsedDraft);
+    state.draftWasRestored = true;
+  } catch {
+    state.onboardingDraft = createDefaultOnboardingDraft();
+  }
+}
+
+function persistOnboardingDraft() {
+  window.localStorage.setItem(ONBOARDING_STORAGE_KEY, JSON.stringify(state.onboardingDraft));
+  syncWizardSaveStatus();
+}
+
+function clearOnboardingDraft() {
+  window.localStorage.removeItem(ONBOARDING_STORAGE_KEY);
+  state.draftWasRestored = false;
+}
+
+function renderWizard() {
+  const currentStep = wizardSteps[state.wizardStepIndex];
+
+  elements.wizardStepKicker.textContent = `Etape ${state.wizardStepIndex + 1} / ${wizardSteps.length}`;
+  elements.wizardStepTitle.textContent = currentStep.title;
+  elements.wizardStepDescription.textContent = currentStep.description;
+  elements.wizardForm.hidden = Boolean(currentStep.isSummary);
+  elements.wizardSummary.hidden = !currentStep.isSummary;
+  elements.wizardPrevButton.disabled = state.wizardStepIndex === 0 || state.isGeneratingWizard;
+  elements.wizardNextButton.hidden = Boolean(currentStep.isSummary);
+  elements.wizardGenerateButton.hidden = !currentStep.isSummary;
+  elements.wizardNextButton.disabled = state.isGeneratingWizard;
+  elements.wizardGenerateButton.disabled = state.isGeneratingWizard;
+  elements.wizardGenerateButton.textContent = state.isGeneratingWizard
+    ? "Generation en cours..."
+    : "Generer mon bilan";
+
+  renderWizardProgress();
+  renderWizardFields(currentStep);
+  renderWizardSummary(currentStep);
+  renderWizardHelp();
+  syncWizardSaveStatus();
+  focusWizardStep(currentStep);
+}
+
+function renderWizardProgress() {
+  elements.wizardProgress.innerHTML = wizardSteps
+    .map((step, index) => {
+      const isCurrent = index === state.wizardStepIndex;
+      const isComplete = index < state.wizardStepIndex;
+
+        return `
+          <article class="wizard-progress-item ${isCurrent ? "is-current" : ""} ${isComplete ? "is-complete" : ""}">
+            <span class="wizard-progress-index">${index + 1}</span>
+            <div>
+              <strong>${escapeHtml(step.title)}</strong>
+            </div>
+          </article>
+        `;
+      })
+      .join("");
+}
+
+function focusWizardStep(step = wizardSteps[state.wizardStepIndex]) {
+  if (step?.isSummary) {
+    return;
+  }
+
+  queueMicrotask(() => {
+    const firstField = elements.wizardForm?.querySelector("input, select, textarea");
+
+    if (firstField instanceof HTMLElement) {
+      firstField.focus();
+    }
+  });
+}
+
+function renderWizardFields(step) {
+  if (step.isSummary) {
+    elements.wizardForm.innerHTML = "";
+    return;
+  }
+
+  elements.wizardForm.innerHTML = step.fields.map(renderWizardField).join("");
+}
+
+function renderWizardField(field) {
+  const value = getDraftValue(field.path);
+  const helpMarkup = field.supportText
+    ? `<p class="field-help">${escapeHtml(field.supportText)}</p>`
+    : "";
+
+  if (field.kind === "select") {
+    const optionsMarkup = field.options
+      .map((option) => {
+        const optionValue = String(option.value);
+        const isSelected = String(value) === optionValue;
+
+        return `<option value="${escapeHtml(optionValue)}"${isSelected ? " selected" : ""}>${escapeHtml(option.label)}</option>`;
+      })
+      .join("");
+
+    return `
+      <label class="field" data-field-key="${escapeHtml(field.key)}">
+        <span>${escapeHtml(field.label)}</span>
+        <select name="${escapeHtml(field.path)}" data-field-key="${escapeHtml(field.key)}">
+          ${optionsMarkup}
+        </select>
+        ${helpMarkup}
+      </label>
+    `;
+  }
+
+  if (field.kind === "checkbox-group") {
+    const selectedValues = Array.isArray(value) ? value : [];
+    const optionsMarkup = field.options
+      .map((option) => {
+        const checked = selectedValues.includes(option.value);
+
+        return `
+          <label class="choice-card">
+            <input
+              type="checkbox"
+              name="${escapeHtml(field.path)}"
+              value="${escapeHtml(option.value)}"
+              data-field-key="${escapeHtml(field.key)}"
+              ${checked ? "checked" : ""}
+            />
+            <span>${escapeHtml(option.label)}</span>
+          </label>
+        `;
+      })
+      .join("");
+
+    return `
+      <fieldset class="field field-group" data-field-key="${escapeHtml(field.key)}">
+        <legend>${escapeHtml(field.label)}</legend>
+        <div class="choice-grid">${optionsMarkup}</div>
+        ${helpMarkup}
+      </fieldset>
+    `;
+  }
+
+  const inputType = field.kind === "number" ? "number" : field.kind;
+  const normalizedValue = field.kind === "number" ? Number(value ?? 0) : String(value ?? "");
+
+  return `
+    <label class="field" data-field-key="${escapeHtml(field.key)}">
+      <span>${escapeHtml(field.label)}</span>
+      <input
+        type="${escapeHtml(inputType)}"
+        name="${escapeHtml(field.path)}"
+        value="${escapeHtml(normalizedValue)}"
+        data-field-key="${escapeHtml(field.key)}"
+        ${field.placeholder ? `placeholder="${escapeHtml(field.placeholder)}"` : ""}
+        ${field.min !== undefined ? `min="${escapeHtml(field.min)}"` : ""}
+        ${field.step !== undefined ? `step="${escapeHtml(field.step)}"` : ""}
+      />
+      ${helpMarkup}
+    </label>
+  `;
+}
+
+function renderWizardSummary(step) {
+  if (!step.isSummary) {
+    elements.wizardSummary.innerHTML = "";
+    return;
+  }
+
+  const monthlyIncome = sumValues([
+    "incomes.salaryNetMonthly",
+    "incomes.selfEmployedNetMonthly",
+    "incomes.rentalNetMonthly",
+    "incomes.pensionNetMonthly",
+    "incomes.benefitsNetMonthly",
+    "incomes.otherNetMonthly",
+  ]);
+  const monthlyExpenses = sumValues([
+    "expenses.housingMonthly",
+    "expenses.livingMonthly",
+    "expenses.insuranceMonthly",
+    "expenses.transportMonthly",
+    "expenses.educationMonthly",
+    "expenses.taxesMonthly",
+    "expenses.leisureMonthly",
+    "expenses.subscriptionsMonthly",
+    "expenses.otherMonthly",
+  ]);
+  const totalAssets = sumValues([
+    "assets.checkingBuffer",
+    "assets.cashSavings",
+    "assets.financialInvestments",
+    "assets.retirement",
+    "assets.realEstate",
+    "assets.crypto",
+    "assets.businessEquity",
+    "assets.otherAssets",
+  ]);
+  const totalDebt = sumValues([
+    "liabilities.mortgageBalance",
+    "liabilities.consumerDebtBalance",
+    "liabilities.otherDebtBalance",
+  ]);
+
+  elements.wizardSummary.innerHTML = `
+    <div class="wizard-summary-grid">
+      <article class="summary-card">
+        <p class="summary-card-title">Revenus mensuels</p>
+        <div class="summary-card-value">${escapeHtml(formatCurrency(monthlyIncome))}</div>
+        <p class="summary-card-note">Total net mensuel declare.</p>
+      </article>
+      <article class="summary-card">
+        <p class="summary-card-title">Charges mensuelles</p>
+        <div class="summary-card-value">${escapeHtml(formatCurrency(monthlyExpenses))}</div>
+        <p class="summary-card-note">Total des sorties recurrentes declarees.</p>
+      </article>
+      <article class="summary-card">
+        <p class="summary-card-title">Actifs</p>
+        <div class="summary-card-value">${escapeHtml(formatCurrency(totalAssets))}</div>
+        <p class="summary-card-note">Valeur brute estimee du patrimoine financier et immobilier.</p>
+      </article>
+      <article class="summary-card">
+        <p class="summary-card-title">Dettes</p>
+        <div class="summary-card-value">${escapeHtml(formatCurrency(totalDebt))}</div>
+        <p class="summary-card-note">Capital restant du credit immobilier et autres dettes.</p>
+      </article>
+    </div>
+
+    <div class="wizard-review-grid">
+      ${renderReviewCard("Situation personnelle", [
+        getDraftValue("householdLabel") || "Foyer sans libelle",
+        humanizeOptionLabel("household.maritalStatus", getDraftValue("household.maritalStatus")),
+        `${getDraftValue("household.adultsCount")} adulte(s), ${getDraftValue("household.dependentsCount")} personne(s) a charge`,
+        humanizeOptionLabel("household.housingStatus", getDraftValue("household.housingStatus")),
+      ])}
+      ${renderReviewCard("Situation professionnelle", [
+        humanizeOptionLabel("employment.primaryStatus", getDraftValue("employment.primaryStatus")),
+        humanizeOptionLabel("employment.incomeStability", getDraftValue("employment.incomeStability")),
+      ])}
+      ${renderReviewCard("Objectifs", [
+        `${getDraftValue("objectives.emergencyFundTargetMonths")} mois de reserve vises`,
+        `${formatCurrency(getDraftValue("objectives.targetMonthlySavings"))} d'epargne cible par mois`,
+        `${getDraftValue("objectives.investmentHorizonYears")} ans d'horizon`,
+        humanizeOptionLabel("riskProfile.level", getDraftValue("riskProfile.level")),
+        ...getDraftValue("objectives.priorities").map((priority) =>
+          humanizeOptionLabel("objectives.priorities", priority),
+        ),
+      ])}
+    </div>
+  `;
+}
+
+function renderReviewCard(title, items) {
+  return `
+    <article class="review-card">
+      <h4>${escapeHtml(title)}</h4>
+      <ul class="detail-meta-list">
+        ${items.map((item) => `<li>${escapeHtml(item)}</li>`).join("")}
+      </ul>
+    </article>
+  `;
+}
+
+function renderWizardHelp() {
+  const currentStep = wizardSteps[state.wizardStepIndex];
+  const focusedField = currentStep.fields.find((field) => field.key === state.focusedWizardField)
+    ?? currentStep.fields[0]
+    ?? null;
+
+  if (currentStep.isSummary) {
+    elements.wizardHelp.innerHTML = `
+      <article class="help-card">
+        <p class="section-kicker">Avant de generer</p>
+        <h3>${escapeHtml(currentStep.helperTitle)}</h3>
+        <p class="helper-text">${escapeHtml(currentStep.helperWhy)}</p>
+        <ul class="detail-meta-list">
+          <li>Verifiez surtout les montants mensuels et les dettes en cours.</li>
+          <li>Le bilan sera cree automatiquement apres validation.</li>
+          <li>Vous pourrez ensuite lancer des simulations depuis le tableau de bord.</li>
+        </ul>
+      </article>
+    `;
+    return;
+  }
+
+  elements.wizardHelp.innerHTML = `
+    <article class="help-card">
+      <p class="section-kicker">Pourquoi cette etape</p>
+      <h3>${escapeHtml(currentStep.helperTitle)}</h3>
+      <p class="helper-text">${escapeHtml(currentStep.helperWhy)}</p>
+    </article>
+    ${
+      focusedField
+        ? `
+          <article class="help-card help-card-focus">
+            <p class="section-kicker">Champ en cours</p>
+            <h3>${escapeHtml(focusedField.label)}</h3>
+            <p class="helper-text"><strong>Ce que cela signifie :</strong> ${escapeHtml(focusedField.help.meaning)}</p>
+            <p class="helper-text"><strong>Pourquoi on le demande :</strong> ${escapeHtml(focusedField.help.why)}</p>
+            <p class="helper-text"><strong>Exemple simple :</strong> ${escapeHtml(focusedField.help.example)}</p>
+          </article>
+        `
+        : ""
+    }
+  `;
+}
+
+function syncWizardSaveStatus() {
+  const restoreMessage = state.draftWasRestored
+    ? "Brouillon local retrouve. Vous pouvez reprendre ou ecraser vos informations."
+    : "Sauvegarde locale active sur cet appareil.";
+  const currentStep = wizardSteps[state.wizardStepIndex];
+
+  elements.wizardSaveStatus.textContent = currentStep.isSummary
+    ? "Verification finale avant generation du bilan."
+    : restoreMessage;
+}
+
+function handleWizardFieldInput(event) {
+  const target = event.target;
+
+  if (!(target instanceof HTMLInputElement || target instanceof HTMLSelectElement)) {
+    return;
+  }
+
+  const fieldKey = target.dataset.fieldKey;
+  const field = findWizardFieldByKey(fieldKey);
+
+  if (!field) {
+    return;
+  }
+
+  if (field.kind === "checkbox-group") {
+    const selectedValues = Array.from(
+      elements.wizardForm.querySelectorAll(`input[name="${CSS.escape(field.path)}"]:checked`),
+    ).map((checkbox) => checkbox.value);
+    setDraftValue(field.path, selectedValues);
+  } else if (field.kind === "number") {
+    setDraftValue(field.path, target.value === "" ? 0 : Number(target.value));
+  } else {
+    setDraftValue(field.path, target.value);
+  }
+
+  state.focusedWizardField = field.key;
+  persistOnboardingDraft();
+  renderWizardHelp();
+  setWizardFeedback("", "neutral");
+}
+
+function validateWizardStep(step) {
+  if (step.isSummary) {
+    return [];
+  }
+
+  const errors = [];
+
+  for (const field of step.fields) {
+    const value = getDraftValue(field.path);
+
+    if (field.required && field.kind === "checkbox-group" && (!Array.isArray(value) || value.length === 0)) {
+      errors.push(`Selectionnez au moins une option pour "${field.label}".`);
+      continue;
+    }
+
+    if (field.required && field.kind !== "checkbox-group") {
+      const isMissing = typeof value === "string" ? value.trim().length === 0 : value === null || value === undefined;
+
+      if (isMissing) {
+        errors.push(`Renseignez "${field.label}" pour continuer.`);
+        continue;
+      }
+    }
+
+    if (field.kind === "email" && String(value).trim().length > 0 && !EMAIL_PATTERN.test(String(value).trim())) {
+      errors.push("Renseignez un email valide pour continuer.");
+    }
+  }
+
+  return errors;
+}
+
+function validateAllWizardSteps() {
+  const errors = [];
+
+  for (let index = 0; index < wizardSteps.length; index += 1) {
+    const step = wizardSteps[index];
+    const stepErrors = validateWizardStep(step);
+
+    if (stepErrors.length > 0) {
+      errors.push({
+        stepIndex: index,
+        fieldKey: step.fields[0]?.key ?? null,
+        message: stepErrors[0],
+      });
+      break;
+    }
+  }
+
+  return errors;
+}
+
+async function submitWizard() {
+  try {
+    state.isGeneratingWizard = true;
+    renderWizard();
+    setWizardFeedback("Creation du foyer, enregistrement du profil et generation du bilan...", "neutral");
+
+    const workspace = await apiClient.createGuidedWorkspace(buildWizardPayload());
+    clearOnboardingDraft();
+    state.onboardingDraft = createDefaultOnboardingDraft();
+    hydrateWorkspaceSnapshot(workspace);
+    setWizardFeedback("", "neutral");
+    setWorkspaceStatus("Bilan genere avec succes. Vous pouvez maintenant lire le resultat ou lancer une simulation.");
+    focusDashboard();
+  } catch (error) {
+    setWizardFeedback(error.message, "error");
+  } finally {
+    state.isGeneratingWizard = false;
+    renderWizard();
+  }
+}
+
+function buildWizardPayload() {
+  return {
+    ownerEmail: getDraftValue("ownerEmail"),
+    label: getDraftValue("householdLabel"),
+    source: "user_declared",
+    changeReason: "Guided onboarding",
+    patch: {
+      household: { ...state.onboardingDraft.household },
+      employment: { ...state.onboardingDraft.employment },
+      incomes: { ...state.onboardingDraft.incomes },
+      expenses: { ...state.onboardingDraft.expenses },
+      assets: { ...state.onboardingDraft.assets },
+      liabilities: { ...state.onboardingDraft.liabilities },
+      objectives: { ...state.onboardingDraft.objectives },
+      riskProfile: { ...state.onboardingDraft.riskProfile },
+    },
+  };
 }
 
 async function loadWorkspace(householdId, options = {}) {
@@ -177,44 +1061,60 @@ async function loadWorkspace(householdId, options = {}) {
     ]);
     const actionPlan = bilan ? await fetchActionPlan(householdId) : null;
 
-    state.household = household;
-    state.simulations = simulations;
-    state.bilan = bilan;
-    state.actionPlan = actionPlan;
+      hydrateWorkspaceSnapshot({
+        household,
+        simulations,
+        bilan,
+        actionPlan,
+      }, selectedSimulationId);
 
-    syncPresentationMode();
-    renderContextSummary();
-    renderSimulationList();
-    renderScenarioFields(elements.scenarioKeyInput.value);
-
-    const nextSimulationId = selectedSimulationId ?? simulations[0]?.id ?? null;
-
-    if (nextSimulationId) {
-      await selectSimulation(nextSimulationId);
-    } else {
-      state.selectedSimulation = null;
-      renderSimulationDetail();
-      updateUrl({ householdId });
+      setWorkspaceStatus(
+        bilan
+          ? `Foyer charge. Synthese disponible et ${simulations.length} simulation(s) enregistree(s).`
+          : "Foyer charge, mais aucun bilan courant n'est encore disponible pour afficher la synthese.",
+      );
+      focusDashboard();
+    } catch (error) {
+      clearWorkspaceState();
+      setWorkspaceStatus(error.message);
+      setFeedback("", "neutral");
     }
+}
 
-    setWorkspaceStatus(
-      bilan
-        ? `Foyer charge. Synthese disponible et ${simulations.length} simulation(s) enregistree(s).`
-        : "Foyer charge, mais aucun bilan courant n'est encore disponible pour afficher la synthese.",
-    );
-  } catch (error) {
-    state.household = null;
-    state.bilan = null;
-    state.actionPlan = null;
-    state.simulations = [];
-    state.selectedSimulation = null;
-    syncPresentationMode();
-    renderContextSummary();
-    renderSimulationList();
+function hydrateWorkspaceSnapshot(workspace, selectedSimulationId = null) {
+  state.household = workspace.household;
+  state.householdId = workspace.household.household.id;
+  state.bilan = workspace.bilan ?? null;
+  state.actionPlan = workspace.actionPlan ?? null;
+  state.simulations = workspace.simulations ?? [];
+  state.selectedSimulation = null;
+
+  syncPresentationMode();
+  renderContextSummary();
+  renderSimulationList();
+  renderScenarioFields(elements.scenarioKeyInput.value);
+
+  const nextSimulationId = selectedSimulationId ?? state.simulations[0]?.id ?? null;
+
+  if (nextSimulationId) {
+    void selectSimulation(nextSimulationId);
+  } else {
     renderSimulationDetail();
-    setWorkspaceStatus(error.message);
-    setFeedback("", "neutral");
+    updateUrl({ householdId: state.householdId });
   }
+}
+
+function clearWorkspaceState() {
+  state.householdId = "";
+  state.household = null;
+  state.bilan = null;
+  state.actionPlan = null;
+  state.simulations = [];
+  state.selectedSimulation = null;
+  syncPresentationMode();
+  renderContextSummary();
+  renderSimulationList();
+  renderSimulationDetail();
 }
 
 function syncPresentationMode() {
@@ -369,13 +1269,13 @@ function renderContextSummary() {
     elements.contextSummary.innerHTML = `
       <article class="spotlight-card spotlight-card-empty">
         <p class="section-kicker">Point de depart</p>
-        <h3>Chargez un foyer pour afficher la lecture immediate</h3>
+        <h3>Generez votre bilan pour afficher la lecture immediate</h3>
         <p class="detail-headline">
           Cette zone met en avant le score global, le positionnement, la projection simple et la
           priorite du moment.
         </p>
         ${renderListBlock("Parcours recommande", [
-          "Charger un foyer de reference",
+          "Completer le parcours guide et verifier le recapitulatif",
           "Lire la synthese globale en premier",
           "Ouvrir ensuite une simulation seulement si un arbitrage est necessaire",
         ])}
@@ -383,13 +1283,13 @@ function renderContextSummary() {
     `;
     elements.globalOverview.innerHTML = `
       <div class="empty-state">
-        Le score global, le positionnement et la projection apparaitront ici une fois le foyer
-        charge.
+        Le score global, le positionnement et la projection apparaitront ici une fois le bilan
+        genere.
       </div>
     `;
     elements.bilanInterpretation.innerHTML = `
       <div class="empty-state">
-        La lecture detaillee du bilan sera disponible apres chargement du foyer.
+        La lecture detaillee du bilan sera disponible apres generation du profil.
       </div>
     `;
     elements.actionPlan.innerHTML = `
@@ -1097,13 +1997,13 @@ function renderActionCard(action) {
 function renderSimulationList() {
   if (!state.householdId) {
     elements.simulationList.innerHTML =
-      '<div class="empty-state">Aucune simulation a afficher tant qu\'un foyer n\'est pas charge.</div>';
+      '<div class="empty-state">Aucune simulation a afficher tant qu\'un bilan n\'est pas disponible.</div>';
     return;
   }
 
   if (state.simulations.length === 0) {
     elements.simulationList.innerHTML =
-      '<div class="empty-state">Aucune simulation enregistree pour ce foyer. Vous pouvez en lancer une depuis le formulaire ci-dessus.</div>';
+      '<div class="empty-state">Aucune simulation enregistree pour ce profil. Vous pouvez en lancer une depuis le formulaire ci-dessus.</div>';
     return;
   }
 
@@ -1143,7 +2043,7 @@ function renderSimulationList() {
 function renderSimulationDetail() {
   if (!state.selectedSimulation) {
     elements.simulationDetail.innerHTML =
-      '<div class="empty-state">Selectionnez une simulation pour afficher un comparatif simple, lisible et exploitable.</div>';
+      '<div class="empty-state">Selectionnez ou lancez une simulation pour afficher un comparatif simple, lisible et exploitable.</div>';
     return;
   }
 
@@ -1635,8 +2535,26 @@ function humanizeKey(value) {
     .replace(/^./, (letter) => letter.toUpperCase());
 }
 
+function setWizardFeedback(message, tone) {
+  elements.wizardFeedback.textContent = message;
+  elements.wizardFeedback.className = "feedback-line";
+
+  if (tone === "error") {
+    elements.wizardFeedback.classList.add("is-error");
+  }
+}
+
 function setWorkspaceStatus(message) {
   elements.workspaceStatus.textContent = message;
+}
+
+function focusDashboard() {
+  queueMicrotask(() => {
+    elements.dashboardGrid?.scrollIntoView({
+      behavior: "smooth",
+      block: "start",
+    });
+  });
 }
 
 function setFeedback(message, tone) {
@@ -1676,4 +2594,160 @@ function updateUrl({ householdId, simulationId = null }) {
   }
 
   window.history.replaceState({}, "", url);
+}
+
+function createWizardField(key, config) {
+  return {
+    key,
+    required: false,
+    supportText: "",
+    ...config,
+  };
+}
+
+function createMoneyField(path, label, help = {}) {
+  return createWizardField(path, {
+    path,
+    label,
+    kind: "number",
+    min: 0,
+    step: 1,
+    supportText: "Montant net ou valeur estimee actuelle en euros.",
+    help: {
+      meaning: "Le montant mensuel ou la valeur actuelle correspondant a ce poste.",
+      why: "Il alimente directement les calculs du bilan patrimonial.",
+      example: help.example ?? "Exemple : 0 si ce poste ne vous concerne pas",
+    },
+  });
+}
+
+function createDefaultOnboardingDraft() {
+  return {
+    ownerEmail: "",
+    householdLabel: "",
+    household: {
+      maritalStatus: "single",
+      taxResidency: "FR",
+      adultsCount: 1,
+      dependentsCount: 0,
+      housingStatus: "tenant",
+    },
+    employment: {
+      primaryStatus: "employee",
+      incomeStability: "stable",
+    },
+    incomes: {
+      salaryNetMonthly: 0,
+      selfEmployedNetMonthly: 0,
+      rentalNetMonthly: 0,
+      pensionNetMonthly: 0,
+      benefitsNetMonthly: 0,
+      otherNetMonthly: 0,
+    },
+    expenses: {
+      housingMonthly: 0,
+      livingMonthly: 0,
+      insuranceMonthly: 0,
+      transportMonthly: 0,
+      educationMonthly: 0,
+      taxesMonthly: 0,
+      leisureMonthly: 0,
+      subscriptionsMonthly: 0,
+      otherMonthly: 0,
+    },
+    assets: {
+      checkingBuffer: 0,
+      cashSavings: 0,
+      financialInvestments: 0,
+      retirement: 0,
+      realEstate: 0,
+      crypto: 0,
+      businessEquity: 0,
+      otherAssets: 0,
+    },
+    liabilities: {
+      mortgageBalance: 0,
+      consumerDebtBalance: 0,
+      otherDebtBalance: 0,
+      mortgagePaymentMonthly: 0,
+      consumerDebtPaymentMonthly: 0,
+      otherDebtPaymentMonthly: 0,
+    },
+    objectives: {
+      emergencyFundTargetMonths: 6,
+      investmentHorizonYears: 8,
+      targetMonthlySavings: 0,
+      priorities: ["emergency_fund"],
+    },
+    riskProfile: {
+      level: "balanced",
+    },
+  };
+}
+
+function mergeDraftWithDefaults(draft) {
+  const defaults = createDefaultOnboardingDraft();
+
+  return {
+    ...defaults,
+    ...draft,
+    household: { ...defaults.household, ...(draft.household ?? {}) },
+    employment: { ...defaults.employment, ...(draft.employment ?? {}) },
+    incomes: { ...defaults.incomes, ...(draft.incomes ?? {}) },
+    expenses: { ...defaults.expenses, ...(draft.expenses ?? {}) },
+    assets: { ...defaults.assets, ...(draft.assets ?? {}) },
+    liabilities: { ...defaults.liabilities, ...(draft.liabilities ?? {}) },
+    objectives: {
+      ...defaults.objectives,
+      ...(draft.objectives ?? {}),
+      priorities: Array.isArray(draft.objectives?.priorities)
+        ? draft.objectives.priorities
+        : defaults.objectives.priorities,
+    },
+    riskProfile: { ...defaults.riskProfile, ...(draft.riskProfile ?? {}) },
+  };
+}
+
+function getDraftValue(path) {
+  return path.split(".").reduce((value, segment) => value?.[segment], state.onboardingDraft);
+}
+
+function setDraftValue(path, nextValue) {
+  const segments = path.split(".");
+  let cursor = state.onboardingDraft;
+
+  for (let index = 0; index < segments.length - 1; index += 1) {
+    cursor = cursor[segments[index]];
+  }
+
+  cursor[segments[segments.length - 1]] = nextValue;
+}
+
+function sumValues(paths) {
+  return paths.reduce((total, path) => total + Number(getDraftValue(path) ?? 0), 0);
+}
+
+function findWizardFieldByKey(key) {
+  if (!key) {
+    return null;
+  }
+
+  for (const step of wizardSteps) {
+    const field = step.fields.find((candidate) => candidate.key === key);
+
+    if (field) {
+      return field;
+    }
+  }
+
+  return null;
+}
+
+function humanizeOptionLabel(path, value) {
+  const field = wizardSteps
+    .flatMap((step) => step.fields)
+    .find((candidate) => candidate.path === path);
+  const option = field?.options?.find((candidate) => String(candidate.value) === String(value));
+
+  return option?.label ?? String(value);
 }

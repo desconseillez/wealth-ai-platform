@@ -70,6 +70,7 @@ Base de conception pour une plateforme patrimoniale credible, tracable et explic
 - `docs/product/bilan-v1-slice.md` : contrat metier du premier moteur de bilan, indicateurs et snapshot.
 - `docs/product/action-plan-v1.md` : logique de generation et de priorisation du plan d'action personnalise v1.
 - `docs/product/global-overview-v1.md` : score global, positionnement, projection et opportunites detectees du bilan v1.
+- `docs/product/onboarding-wizard-v1.md` : structure du parcours guide, champs, aides contextuelles et generation automatique du bilan.
 - `docs/product/scoring-recommendations-v1.md` : definition du scoring transparent et des recommandations deterministes v1.
 - `docs/product/simulations-v1.md` : scenarios MVP, hypotheses et restitution attendue pour les simulations.
 - `docs/product/simulation-ui-v1.md` : sections UI, niveau de detail et limites du front simulations v1.
@@ -121,6 +122,7 @@ Endpoints disponibles :
 - `GET /health`
 - `GET /api/v1/info`
 - `GET /api/v1/demo-household`
+- `POST /api/v1/onboarding/intake`
 - `POST /api/v1/households`
 - `GET /api/v1/households/:householdId`
 - `GET /api/v1/households/:householdId/current-profile`
@@ -136,7 +138,7 @@ Endpoints disponibles :
 
 Interface web :
 
-- `GET /` : front simple de lecture du bilan courant, du plan d'action et de creation des simulations v1
+- `GET /` : parcours guide principal de saisie du profil, generation du bilan, lecture du plan d'action et creation des simulations v1
 
 ## Mise en ligne rapide
 

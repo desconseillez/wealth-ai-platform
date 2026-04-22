@@ -60,6 +60,89 @@ test("admin bootstrap endpoints are blocked when public protection is enabled", 
   assert.equal(payload.error.code, "admin_access_required");
 });
 
+test("guided onboarding creates a household, profile and first bilan in one call", async (context) => {
+  const harness = await startHarness();
+  context.after(async () => harness.cleanup());
+
+  const response = await fetch(`${harness.baseUrl}/api/v1/onboarding/intake`, {
+    method: "POST",
+    headers: {
+      "content-type": "application/json",
+    },
+    body: JSON.stringify({
+      ownerEmail: "wizard@example.com",
+      label: "Foyer Wizard",
+      patch: {
+        household: {
+          maritalStatus: "married",
+          taxResidency: "FR",
+          adultsCount: 2,
+          dependentsCount: 1,
+          housingStatus: "owner",
+        },
+        employment: {
+          primaryStatus: "employee",
+          incomeStability: "stable",
+        },
+        incomes: {
+          salaryNetMonthly: 4800,
+          selfEmployedNetMonthly: 0,
+          rentalNetMonthly: 250,
+          pensionNetMonthly: 0,
+          benefitsNetMonthly: 0,
+          otherNetMonthly: 100,
+        },
+        expenses: {
+          housingMonthly: 1250,
+          livingMonthly: 900,
+          insuranceMonthly: 130,
+          transportMonthly: 180,
+          educationMonthly: 100,
+          taxesMonthly: 250,
+          leisureMonthly: 180,
+          subscriptionsMonthly: 30,
+          otherMonthly: 90,
+        },
+        assets: {
+          checkingBuffer: 1800,
+          cashSavings: 9000,
+          financialInvestments: 12000,
+          retirement: 5000,
+          realEstate: 165000,
+          crypto: 800,
+          businessEquity: 0,
+          otherAssets: 0,
+        },
+        liabilities: {
+          mortgageBalance: 115000,
+          consumerDebtBalance: 0,
+          otherDebtBalance: 0,
+          mortgagePaymentMonthly: 820,
+          consumerDebtPaymentMonthly: 0,
+          otherDebtPaymentMonthly: 0,
+        },
+        objectives: {
+          emergencyFundTargetMonths: 6,
+          investmentHorizonYears: 10,
+          targetMonthlySavings: 900,
+          priorities: ["emergency_fund", "long_term_investing"],
+        },
+        riskProfile: {
+          level: "balanced",
+        },
+      },
+    }),
+  });
+  const payload = await response.json();
+
+  assert.equal(response.status, 201);
+  assert.equal(payload.data.household.owner.email, "wizard@example.com");
+  assert.equal(payload.data.household.currentProfileVersion, 1);
+  assert.equal(payload.data.bilan.summary.keyNumbers.monthlyIncome, 5150);
+  assert.equal(payload.data.actionPlan.version, "action-plan-v1");
+  assert.deepEqual(payload.data.simulations, []);
+});
+
 test("household, profile and bilan endpoints support the first bilan slice", async (context) => {
   const harness = await startHarness();
   context.after(async () => harness.cleanup());

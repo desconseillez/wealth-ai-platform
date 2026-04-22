@@ -5,6 +5,7 @@ import { ActionPlanService } from "#api/application/action-plan-service.js";
 import { BilanService } from "#api/application/bilan-service.js";
 import { DemoWorkspaceService } from "#api/application/demo-workspace-service.js";
 import { HouseholdService } from "#api/application/household-service.js";
+import { OnboardingService } from "#api/application/onboarding-service.js";
 import { SimulationService } from "#api/application/simulation-service.js";
 import { loadConfig } from "#api/config.js";
 import { assertAdminAccess } from "#api/http/admin.js";
@@ -35,6 +36,11 @@ export function createApp(configOverrides = {}) {
     householdRepository,
     bilanRepository,
     simulationRepository,
+  });
+  const onboardingService = new OnboardingService({
+    householdService,
+    bilanService,
+    actionPlanService,
   });
   const demoWorkspaceService = new DemoWorkspaceService({
     config,
@@ -84,6 +90,7 @@ export function createApp(configOverrides = {}) {
       bilanService,
       simulationService,
       actionPlanService,
+      onboardingService,
       demoWorkspaceService,
     });
   });
@@ -147,6 +154,7 @@ function registerRoutes(router) {
           "GET /health",
           "GET /api/v1/info",
           "GET /api/v1/demo-household",
+          "POST /api/v1/onboarding/intake",
           "POST /api/v1/households",
           "GET /api/v1/households/:householdId",
           "GET /api/v1/households/:householdId/current-profile",
@@ -172,6 +180,17 @@ function registerRoutes(router) {
       const demoWorkspace = await demoWorkspaceService.getDemoWorkspace();
 
       sendJson(response, 200, { data: demoWorkspace });
+    },
+  );
+
+  router.register(
+    "POST",
+    "/api/v1/onboarding/intake",
+    async ({ request, response, onboardingService }) => {
+      const payload = await readJsonBody(request);
+      const workspace = await onboardingService.createGuidedWorkspace(payload);
+
+      sendJson(response, 201, { data: workspace });
     },
   );
 

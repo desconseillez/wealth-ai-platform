@@ -3,6 +3,15 @@ export function createApiClient(baseUrl = window.location.origin) {
     getDemoWorkspace() {
       return getJson(`${baseUrl}/api/v1/demo-household`);
     },
+    createGuidedWorkspace(payload) {
+      return sendJson(`${baseUrl}/api/v1/onboarding/intake`, {
+        method: "POST",
+        body: JSON.stringify(payload),
+        headers: {
+          "content-type": "application/json",
+        },
+      });
+    },
     getHousehold(householdId) {
       return getJson(`${baseUrl}/api/v1/households/${encodeURIComponent(householdId)}`);
     },

@@ -61,6 +61,12 @@ table {
   padding: 12px 0 26px;
 }
 
+.hero-compact {
+  display: grid;
+  gap: 10px;
+  padding-bottom: 14px;
+}
+
 .hero-grid {
   display: grid;
   grid-template-columns: minmax(0, 1.2fr) minmax(300px, 0.8fr);
@@ -129,6 +135,201 @@ table {
 .workspace {
   display: grid;
   gap: 22px;
+}
+
+.onboarding-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.18fr) minmax(320px, 400px);
+  gap: 22px;
+  align-items: start;
+}
+
+.onboarding-panel {
+  display: grid;
+  gap: 20px;
+  background: linear-gradient(180deg, rgba(255, 251, 245, 0.98), rgba(242, 236, 224, 0.95));
+}
+
+.onboarding-sidebar {
+  position: sticky;
+  top: 18px;
+}
+
+.wizard-intro {
+  display: grid;
+  gap: 10px;
+}
+
+.wizard-progress {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+  gap: 10px;
+}
+
+.wizard-progress-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: rgba(255, 249, 239, 0.86);
+}
+
+.wizard-progress-item strong {
+  display: block;
+  margin-bottom: 4px;
+}
+
+.wizard-progress-item p {
+  display: none;
+}
+
+.wizard-progress-item.is-current {
+  border-color: rgba(36, 88, 76, 0.28);
+  background: linear-gradient(180deg, rgba(219, 233, 223, 0.7), rgba(255, 249, 239, 0.94));
+}
+
+.wizard-progress-item.is-complete {
+  border-color: rgba(45, 109, 79, 0.22);
+}
+
+.wizard-progress-index {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 42px;
+  height: 42px;
+  border-radius: 999px;
+  background: rgba(36, 88, 76, 0.12);
+  color: var(--accent);
+  font-weight: 700;
+}
+
+.wizard-card {
+  border: 1px solid var(--border);
+  border-radius: 24px;
+  background: rgba(255, 249, 239, 0.96);
+  padding: 22px;
+  display: grid;
+  gap: 18px;
+}
+
+.wizard-header {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  align-items: start;
+}
+
+.wizard-save-status {
+  margin: 0;
+  max-width: 280px;
+  text-align: right;
+}
+
+.wizard-form {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 14px;
+}
+
+.wizard-summary {
+  display: grid;
+  gap: 18px;
+}
+
+.wizard-summary-grid,
+.wizard-review-grid {
+  display: grid;
+  gap: 14px;
+}
+
+.wizard-summary-grid {
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+}
+
+.wizard-review-grid {
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+}
+
+.review-card,
+.help-card {
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  background: rgba(255, 251, 245, 0.92);
+  padding: 16px;
+  display: grid;
+  gap: 10px;
+}
+
+.review-card h4,
+.help-card h3 {
+  margin: 0;
+}
+
+.wizard-help-content {
+  display: grid;
+  gap: 14px;
+}
+
+.help-card-focus {
+  background: linear-gradient(180deg, rgba(219, 233, 223, 0.52), rgba(255, 249, 239, 0.94));
+}
+
+.wizard-help-panel,
+.wizard-demo-panel {
+  display: grid;
+  gap: 14px;
+}
+
+.wizard-actions {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.field-group {
+  margin: 0;
+  border: 1px solid rgba(36, 88, 76, 0.14);
+  border-radius: 16px;
+  padding: 14px;
+}
+
+.field-group legend {
+  padding: 0 6px;
+  color: var(--muted);
+  font-size: 0.92rem;
+}
+
+.choice-grid {
+  display: grid;
+  gap: 10px;
+}
+
+.choice-card {
+  display: flex;
+  align-items: start;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  border: 1px solid rgba(36, 88, 76, 0.16);
+  background: rgba(255, 255, 255, 0.7);
+}
+
+.choice-card input {
+  margin-top: 2px;
+}
+
+.choice-card span {
+  color: var(--text);
+  line-height: 1.45;
+}
+
+.onboarding-status {
+  margin: 0;
+  padding: 0 6px;
 }
 
 .home-screen {
@@ -911,6 +1112,7 @@ table {
 @media (max-width: 1080px) {
   .hero-grid,
   .home-grid,
+  .onboarding-layout,
   .dashboard-grid,
   .content-grid {
     grid-template-columns: 1fr;
@@ -933,6 +1135,10 @@ table {
   .home-value-grid {
     grid-template-columns: 1fr;
   }
+
+  .wizard-form {
+    grid-template-columns: 1fr;
+  }
 }
 
 @media (max-width: 720px) {
@@ -946,7 +1152,9 @@ table {
 
   .panel-heading,
   .workspace-form,
-  .detail-meta {
+  .detail-meta,
+  .wizard-header,
+  .wizard-actions {
     grid-template-columns: 1fr;
     display: grid;
   }
@@ -958,6 +1166,10 @@ table {
   }
 
   .form-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .wizard-progress {
     grid-template-columns: 1fr;
   }
 }

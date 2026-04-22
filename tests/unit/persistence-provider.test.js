@@ -7,7 +7,7 @@ import test from "node:test";
 import { loadConfig } from "#api/config.js";
 import { createPersistence } from "#api/infrastructure/persistence/create-persistence.js";
 
-test("createPersistence returns the sqlite adapter for local execution", (context) => {
+test("createPersistence returns the sqlite adapter for local execution", async (context) => {
   const tempDirectory = fs.mkdtempSync(path.join(os.tmpdir(), "wealth-persistence-"));
   const databaseFile = path.join(tempDirectory, "adapter.sqlite");
   const config = loadConfig({
@@ -17,8 +17,8 @@ test("createPersistence returns the sqlite adapter for local execution", (contex
   });
   const persistence = createPersistence(config);
 
-  context.after(() => {
-    persistence.close();
+  context.after(async () => {
+    await persistence.close();
     fs.rmSync(tempDirectory, { recursive: true, force: true });
   });
 
@@ -29,7 +29,8 @@ test("createPersistence returns the sqlite adapter for local execution", (contex
     "household",
     "simulation",
   ]);
-  assert.equal(persistence.getHealthDetails().file, databaseFile);
+  const healthDetails = await persistence.getHealthDetails();
+  assert.equal(healthDetails.file, databaseFile);
 });
 
 test("createPersistence exposes a lazy postgres adapter for production deployment", async (context) => {

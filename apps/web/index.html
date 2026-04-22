@@ -9,122 +9,99 @@
   </head>
   <body>
     <div class="page-shell">
-      <header class="hero hero-grid">
-        <div>
-          <p class="eyebrow">Wealth Management Platform</p>
-          <h1>Bilan et simulations patrimoniales v1</h1>
-          <p class="hero-copy">
-            Une lecture patrimoniale claire, un score global lisible, une projection simple et un
-            plan d'action priorise a partir du bilan courant.
-          </p>
-          <div class="hero-pillars">
-            <span class="hero-pill">Score global</span>
-            <span class="hero-pill">Positionnement clair</span>
-            <span class="hero-pill">Projection simple</span>
-            <span class="hero-pill">Plan d'action</span>
-          </div>
-        </div>
-
-        <aside class="hero-card">
-          <p class="section-kicker">Lecture Immediate</p>
-          <h2>Ce que l'utilisateur comprend tout de suite</h2>
-          <ul class="hero-list">
-            <li>ou il se situe aujourd'hui</li>
-            <li>ou il pourrait aller s'il agit</li>
-            <li>quelle action lancer en premier</li>
-          </ul>
-        </aside>
+      <header class="hero hero-compact">
+        <p class="eyebrow">Wealth Management Platform</p>
+        <h1>Remplissez votre profil, puis lancez votre bilan</h1>
+        <p class="hero-copy">
+          Commencez juste ci-dessous. Vous avancez etape par etape, puis vous cliquez sur
+          <strong>Generer mon bilan</strong>.
+        </p>
       </header>
 
       <main class="workspace">
-        <section id="home-screen" class="panel home-screen">
-          <div class="home-grid">
-            <div class="home-copy">
-              <p class="section-kicker">Promesse Produit</p>
-              <h2>Comprendre votre situation patrimoniale en moins d'une minute</h2>
+        <section id="home-screen" class="onboarding-layout">
+          <section class="panel onboarding-panel">
+            <div class="wizard-intro">
+              <p class="section-kicker">Commencer Ici</p>
+              <h2>Renseignez votre profil en quelques etapes</h2>
               <p class="detail-headline">
-                La plateforme transforme un bilan patrimonial en une lecture claire : ou vous en
-                etes, ce qui compte vraiment, et quelle action lancer en premier.
+                Remplissez les champs affiches, cliquez sur <strong>Suivant</strong>, puis
+                verifiez le recapitulatif final avant generation.
               </p>
-              <div class="home-cta-row">
-                <button id="home-start-button" type="button" class="button button-primary">
-                  Ouvrir le bilan
-                </button>
-                <p id="home-start-support" class="helper-text">
-                  Si une demonstration est disponible, elle s'ouvre directement. Sinon, chargez un
-                  foyer existant.
-                </p>
-              </div>
+              <p class="helper-text">Temps estime : 2 a 3 minutes.</p>
             </div>
 
-            <aside class="home-proof">
-              <p class="section-kicker">En 1 Minute</p>
-              <ul class="hero-list">
-                <li>un score global lisible</li>
-                <li>un positionnement patrimonial compréhensible</li>
-                <li>une projection simple si rien ne change</li>
-                <li>un plan d'action priorise</li>
-              </ul>
-            </aside>
-          </div>
+            <div id="wizard-progress" class="wizard-progress"></div>
 
-          <div class="home-value-grid">
-            <article class="home-value-card">
-              <p class="quick-card-eyebrow">1. Situer</p>
-              <h3>Score et positionnement</h3>
-              <p class="helper-text">
-                Voir immediatement si la situation est a stabiliser, a consolider ou deja
-                exploitable.
-              </p>
-            </article>
+            <section class="wizard-card">
+              <header class="wizard-header">
+                <div>
+                  <p id="wizard-step-kicker" class="section-kicker">Etape 1</p>
+                  <h3 id="wizard-step-title">Situation personnelle</h3>
+                </div>
+                <p id="wizard-save-status" class="status-line wizard-save-status">
+                  Sauvegarde locale active.
+                </p>
+              </header>
 
-            <article class="home-value-card">
-              <p class="quick-card-eyebrow">2. Projeter</p>
-              <h3>Projection et comparaison</h3>
-              <p class="helper-text">
-                Comprendre ce que peut donner la trajectoire actuelle, puis ce que l'action peut
-                changer.
-              </p>
-            </article>
+              <p id="wizard-step-description" class="detail-headline"></p>
 
-            <article class="home-value-card">
-              <p class="quick-card-eyebrow">3. Agir</p>
-              <h3>Priorite et plan d'action</h3>
-              <p class="helper-text">
-                Identifier le premier levier utile sans se perdre dans une analyse complexe.
+              <form id="wizard-form" class="wizard-form"></form>
+
+              <section id="wizard-summary" class="wizard-summary" hidden></section>
+
+              <p id="wizard-feedback" class="feedback-line"></p>
+
+              <div class="wizard-actions">
+                <button id="wizard-prev-button" type="button" class="button button-secondary">
+                  Precedent
+                </button>
+                <button id="wizard-next-button" type="button" class="button button-primary">
+                  Suivant
+                </button>
+                <button
+                  id="wizard-generate-button"
+                  type="button"
+                  class="button button-primary"
+                  hidden
+                >
+                  Generer mon bilan
+                </button>
+              </div>
+            </section>
+          </section>
+
+          <aside class="sidebar-stack onboarding-sidebar">
+            <section class="panel wizard-help-panel">
+              <div class="panel-heading">
+                <div>
+                  <p class="section-kicker">Aide De L'Etape</p>
+                  <h2>Quoi renseigner ici</h2>
+                </div>
+              </div>
+
+              <div id="wizard-help" class="wizard-help-content"></div>
+            </section>
+
+            <section class="panel wizard-demo-panel">
+              <p class="section-kicker">Mode Demo</p>
+              <h2>Tester un exemple deja rempli</h2>
+              <p id="home-start-support" class="helper-text">
+                Si une demonstration est disponible, vous pouvez ouvrir directement un foyer complet
+                avec bilan, plan d'action et simulation d'exemple.
               </p>
-            </article>
-          </div>
+              <div class="home-cta-row">
+                <button id="home-demo-button" type="button" class="button button-secondary">
+                  Ouvrir la demo
+                </button>
+              </div>
+            </section>
+          </aside>
         </section>
 
-        <section class="panel workspace-bar">
-          <div>
-            <p class="section-kicker">Acces Rapide</p>
-            <h2>Entrer directement dans le bilan</h2>
-            <p class="helper-text">
-              Entrez un identifiant de foyer pour afficher instantanement le score global, la
-              projection et le plan d'action.
-            </p>
-          </div>
-
-          <form id="workspace-form" class="workspace-form">
-            <label class="field">
-              <span>Identifiant du foyer</span>
-              <input
-                id="household-id-input"
-                name="householdId"
-                type="text"
-                required
-                placeholder="Mode avance : identifiant interne"
-              />
-            </label>
-            <button type="submit" class="button button-primary">Charger</button>
-          </form>
-
-          <p id="workspace-status" class="status-line">
-            La demonstration publique peut etre ouverte sans manipulation technique.
-          </p>
-        </section>
+        <p id="workspace-status" class="status-line onboarding-status">
+          Remplissez les etapes ci-dessous ou ouvrez le mode demo.
+        </p>
 
         <section id="dashboard-grid" class="dashboard-grid">
           <div class="primary-stack">
@@ -140,7 +117,7 @@
 
               <div id="context-summary" class="executive-summary">
                 <div class="empty-state">
-                  Chargez un foyer pour afficher ici la synthese immediate de la situation.
+                  Generez un bilan depuis le parcours guide ou ouvrez la demonstration.
                 </div>
               </div>
             </section>
@@ -149,7 +126,7 @@
               <div id="global-overview" class="global-overview">
                 <div class="empty-state">
                   Le score global, le positionnement et la projection apparaitront ici une fois le
-                  foyer charge.
+                  bilan genere.
                 </div>
               </div>
             </section>
@@ -166,7 +143,7 @@
             <section class="panel">
               <div id="bilan-interpretation" class="bilan-interpretation">
                 <div class="empty-state">
-                  La lecture detaillee du bilan s'affichera ici apres chargement du foyer.
+                  La lecture detaillee du bilan s'affichera ici apres la generation du profil.
                 </div>
               </div>
             </section>
@@ -181,8 +158,8 @@
 
               <div id="simulation-detail" class="detail-content">
                 <div class="empty-state">
-                  Chargez un foyer, relisez la synthese globale puis ouvrez une simulation pour
-                  afficher le comparatif detaille.
+                  Generez un bilan, puis ouvrez ou lancez une simulation pour afficher le comparatif
+                  detaille.
                 </div>
               </div>
             </section>
