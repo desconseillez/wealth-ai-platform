@@ -847,14 +847,24 @@ table {
 }
 
 .button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   border: none;
   border-radius: 999px;
   padding: 12px 18px;
   font-weight: 700;
   cursor: pointer;
+  text-decoration: none;
 }
 
 .button:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+.button[aria-disabled="true"] {
+  pointer-events: none;
   cursor: not-allowed;
   opacity: 0.55;
 }

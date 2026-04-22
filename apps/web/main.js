@@ -454,23 +454,22 @@ async function bootstrap() {
 }
 
 function bindEvents() {
-  elements.homeDemoButton?.addEventListener("click", async () => {
-    if (!state.demoWorkspace?.available || !state.demoWorkspace.household?.id) {
+  elements.homeDemoButton?.addEventListener("click", (event) => {
+    const demoHref = elements.homeDemoButton.getAttribute("href");
+
+    if (
+      !state.demoWorkspace?.available
+      || !state.demoWorkspace.household?.id
+      || !demoHref
+      || demoHref === "#"
+    ) {
+      event.preventDefault();
       setWorkspaceStatus("La demonstration n'est pas disponible pour le moment.");
       return;
     }
 
-    const previousLabel = elements.homeDemoButton.textContent;
-
-    try {
-      elements.homeDemoButton.disabled = true;
-      elements.homeDemoButton.textContent = "Ouverture...";
-      setWorkspaceStatus("Ouverture de la demonstration...");
-      await loadWorkspace(state.demoWorkspace.household.id);
-    } finally {
-      elements.homeDemoButton.disabled = false;
-      elements.homeDemoButton.textContent = previousLabel;
-    }
+    elements.homeDemoButton.textContent = "Ouverture...";
+    setWorkspaceStatus("Ouverture de la demonstration...");
   });
 
   elements.wizardPrevButton?.addEventListener("click", () => {
@@ -579,21 +578,25 @@ async function hydrateDemoWorkspace() {
 }
 
 function syncDemoEntry() {
-  if (state.demoWorkspace?.available) {
+    if (state.demoWorkspace?.available) {
+      elements.homeStartSupport.textContent =
+        state.demoWorkspace.action?.description ??
+        "Un foyer de demonstration complet peut etre ouvert directement.";
+      setWorkspaceStatus(
+        `${state.demoWorkspace.household.label} est pret. Vous pouvez aussi ouvrir la demo pour voir un exemple complet.`,
+      );
+      elements.homeDemoButton.href = `/?householdId=${encodeURIComponent(state.demoWorkspace.household.id)}`;
+      elements.homeDemoButton.removeAttribute("aria-disabled");
+      elements.homeDemoButton.textContent = state.demoWorkspace.action?.title ?? "Ouvrir la demo";
+      return;
+    }
+  
     elements.homeStartSupport.textContent =
-      state.demoWorkspace.action?.description ??
-      "Un foyer de demonstration complet peut etre ouvert directement.";
-    setWorkspaceStatus(
-      `${state.demoWorkspace.household.label} est pret. Vous pouvez aussi ouvrir la demo pour voir un exemple complet.`,
-    );
-    elements.homeDemoButton.disabled = false;
-    return;
+      "Le mode demo n'est pas disponible. Le parcours guide reste le flux principal.";
+    elements.homeDemoButton.href = "#";
+    elements.homeDemoButton.setAttribute("aria-disabled", "true");
+    elements.homeDemoButton.textContent = "Demo indisponible";
   }
-
-  elements.homeStartSupport.textContent =
-    "Le mode demo n'est pas disponible. Le parcours guide reste le flux principal.";
-  elements.homeDemoButton.disabled = true;
-}
 
 function hydrateOnboardingDraft() {
   try {
